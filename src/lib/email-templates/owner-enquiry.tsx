@@ -46,7 +46,6 @@ export const template = {
   component: OwnerEnquiry,
   subject: (d: Record<string, any>) => `New ${d['kind'] ?? 'website enquiry'}: ${d['name'] ?? 'visitor'}${d['company'] ? ` (${d['company']})` : ''}`,
   displayName: 'Owner enquiry notification',
-  to: 'Praveen.Jayaraman@stellaronehealth.com',
   previewData: {
     kind: 'RCM assessment request', name: 'Jane Doe', email: 'jane@example.com', company: 'Example Clinic',
     fields: [{ label: 'Service', value: 'Denial Management' }],

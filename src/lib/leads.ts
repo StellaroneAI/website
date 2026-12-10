@@ -1,8 +1,8 @@
 /**
  * Backend-ready lead abstraction.
  *
- * Submissions are stored in Lovable Cloud through the server sink below. To connect Supabase,
- * a CRM or an email service later, implement a new `LeadSink` and set it as the
+ * Submissions are stored through the server sink below. To connect a CRM
+ * or another service, implement a new `LeadSink` and set it as the
  * active sink in `submitLead` — no form code changes required. Never place API
  * keys or secrets in this file; those belong on the server.
  */
@@ -50,7 +50,7 @@ const localSink: LeadSink = {
   },
 };
 
-/** Saves the inquiry securely in Lovable Cloud via a server function. */
+/** Saves the inquiry securely via a server function. */
 const serverSink: LeadSink = {
   name: "server",
   async send(lead) {

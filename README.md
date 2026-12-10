@@ -360,11 +360,12 @@ Do not introduce unnecessary design changes after completing the audit.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Use Node.js 22 and npm. See [DEPLOYMENT.md](DEPLOYMENT.md) for the required
+server configuration, local startup, and AWS Amplify deployment steps.
 
 ```sh
 git clone <this-repository-url>
 cd <repository-name>
-npm i
-npm run dev
+npm ci --legacy-peer-deps
+node --env-file=.env.local node_modules/vite/bin/vite.js
 ```
