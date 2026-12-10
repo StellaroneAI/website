@@ -2,10 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 /** Emails the owner a copy; failures never block saving the enquiry. */
-async function notifyOwner(idempotencyKey: string, templateData: Record<string, unknown>) {
+async function notifyOwner(templateData: Record<string, unknown>) {
   try {
     const { sendTemplateEmail } = await import("@/lib/email-templates/send-email");
-    await sendTemplateEmail("owner-enquiry", "Praveen.Jayaraman@stellaronehealth.com", { templateData, idempotencyKey });
+    await sendTemplateEmail("owner-enquiry", templateData);
   } catch (err) {
     console.error("owner notification failed", err);
   }
@@ -35,7 +35,8 @@ export const submitContact = createServerFn({ method: "POST" })
   .validator((input: unknown) => contactSchema.parse(input))
   .handler(async ({ data }) => {
     if (data.website) return { ok: true as const };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await getSupabaseAdmin();
     const { data: row, error } = await supabaseAdmin.from("contact_submissions").insert({
       source: data.source,
       first_name: data.firstName,
@@ -56,7 +57,7 @@ export const submitContact = createServerFn({ method: "POST" })
       console.error("contact insert failed", error);
       throw new Error("Could not save enquiry");
     }
-    await notifyOwner(`owner-contact-${row.id}`, {
+    await notifyOwner({
       kind: data.source === "website-automation-opportunity" ? "automation enquiry" : "RCM assessment request",
       name: `${data.firstName} ${data.lastName}`,
       email: data.email,
@@ -92,7 +93,8 @@ export const submitChatEnquiry = createServerFn({ method: "POST" })
   .validator((input: unknown) => chatSchema.parse(input))
   .handler(async ({ data }) => {
     if (data.website) return { ok: true as const };
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { getSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await getSupabaseAdmin();
     const { data: row, error } = await supabaseAdmin.from("chat_enquiries").insert({
       name: data.name,
       email: data.email,
@@ -105,7 +107,7 @@ export const submitChatEnquiry = createServerFn({ method: "POST" })
       console.error("chat enquiry insert failed", error);
       throw new Error("Could not save enquiry");
     }
-    await notifyOwner(`owner-chat-${row.id}`, {
+    await notifyOwner({
       kind: "chat enquiry",
       name: data.name,
       email: data.email,

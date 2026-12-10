@@ -1,55 +1,71 @@
-# Chat deployment and recovery
+# AWS Amplify deployment
 
-## Lovable-hosted site
+The app uses TanStack Start server-side rendering and API routes. Deploy it as
+an Amplify Hosting SSR app, not as a static SPA. `amplify.yml` builds the Nitro
+`aws_amplify` deployment bundle; do not add a catch-all SPA rewrite, which would
+intercept server functions and chat requests. Use Node.js 22 for the Amplify
+build image and the SSR runtime. Connect the repository and branch in Amplify,
+and set `APP_SECRET_ID` to the Secrets Manager secret ARN and `APP_AWS_REGION`
+to its AWS region in Amplify build environment variables. These are non-secret
+identifiers compiled into the server bundle; rebuild when either changes.
 
-`LOVABLE_API_KEY` is configured in this project. It is server-only and must never
-be committed, added to a `VITE_*` variable, or returned by a diagnostic endpoint.
-Publish the current app snapshot for server-route changes to reach the published site.
+## Server configuration
 
-## External Vercel deployment
+Create a Secrets Manager **JSON string** in the same region with:
 
-GitHub sync transfers source code, not Lovable's managed secrets. A missing
-`LOVABLE_API_KEY` in an external deployment cannot be repaired by changing browser
-code, copying `.env`, or rotating the working Lovable project key. This agent has
-no access to this site's Vercel project settings or deployment credentials.
+```json
+{
+  "SUPABASE_URL": "https://YOUR-PROJECT.supabase.co",
+  "SUPABASE_SERVICE_ROLE_KEY": "YOUR-SERVER-ONLY-KEY",
+  "OPENAI_API_KEY": "YOUR-OPENAI-KEY",
+  "OPENAI_MODEL": "gpt-4.1-mini",
+  "SES_FROM": "noreply@example.com",
+  "SES_TO": "enquiries@example.com"
+}
+```
 
-Use the Lovable-hosted deployment for the configured chat service. If retaining
-Vercel, the deployment owner must establish supported server-secret provisioning
-and verify the complete backend integration before redeploying. Do not copy
-unavailable service-role credentials or send chat requests with a browser key.
+The Supabase fields are required for enquiries and the chat access-pause state.
+The OpenAI key is required for chat; the model defaults to `gpt-4.1-mini`.
+Both SES addresses are required for email notifications. Secrets are retrieved
+at runtime and cached for five minutes. Never put secrets in `VITE_` variables,
+Amplify build variables, the repository, or frontend code.
 
-The contact/chat enquiry persistence and email delivery also depend on managed
-server configuration; verifying the AI key alone does not verify the external site.
+Configure an Amplify **SSR compute role** (not only the build service role).
+Attach it at the branch level, especially when using pull-request previews, and
+enable SSR app logs in Amplify's advanced deployment settings.
+Grant it `secretsmanager:GetSecretValue` on the specific secret and, if using a
+customer-managed KMS key, `kms:Decrypt` on that key. Grant `ses:SendEmail` for
+the verified sender identity in the configured region. Verify the SES sender;
+while SES is in sandbox mode, verify the recipient as well or request production
+access. Sending notifications is best-effort: a failure is logged and the saved
+enquiry remains in the database. Monitor SSR logs and SES delivery/bounces.
 
-## AI access pauses
+Supabase and OpenAI remain external services by design. The supplied SQL files
+in `drizzle/migrations` define the required tables, grants and RLS. If moving to
+an independently managed Supabase project, migrate existing enquiry and access
+state data securely before switching the secret; do not run the creation
+migrations again against an existing schema. Use the server-only service role
+key, restrict access to that key and database, and confirm the three tables are
+not accessible to anonymous clients. The SQL files alone do not migrate data.
 
-`public.ai_access_state` is a service-role-only operational circuit breaker.
-HTTP 402 and 403 pauses survive browser reloads and process restarts. Never clear
-a provider denial or retry a refusal automatically. After the owner restores
-access, a trusted backend operation may clear the `enquiry-chat` record; the next
-call must come from a new visitor action. There is no public reset endpoint.
+`ai_access_state` persists 402/403 access pauses. After the owner restores
+provider access, delete the `enquiry-chat` row using a trusted database
+administrator connection; a new visitor action is required to retry. There is no
+public reset endpoint.
 
-HTTP errors preserve the gateway status and its safe message. SDK retries are
-disabled; no alternate endpoint, model, provider, or credential is attempted.
+## Verification
 
-## Scheduling and compatibility
+After deployment, verify the home page and a deep link, static assets, 404,
+contact submission and persisted database row, SES delivery, chat streaming,
+and chat enquiry submission. Check browser and SSR logs for errors; do not use
+real patient or sensitive health information for test data. These checks require
+the actual AWS account, verified SES identity, Supabase database and OpenAI key.
 
-The public discovery-call link and verified system names are configured in the
-shared site content collection. Until confirmed, the Contact page offers a real
-email call-request link and the site publishes no software-compatibility claims.
+For local development, create an ignored `.env.local` with the same keys as the
+JSON above plus `APP_AWS_REGION`, provide AWS credentials for SES, then run
+`node --env-file=.env.local node_modules/vite/bin/vite.js`. Without
+`APP_SECRET_ID`, server configuration is read from the process environment.
+For local builds, run `npm ci --legacy-peer-deps` and `npm run build`.
 
-## RCM assessment
-
-Denied claims = monthly claims × denial rate / 100 (display rounded to a claim).
-The optional financial scenario = monthly claims × denial rate / 100 × visitor's
-average allowed claim value × visitor's assumed recoverable share / 100.
-No default claim value, recovery percentage, specialty multiplier, guarantee,
-or recovery timeframe is inferred. Contact receives the scenario as editable
-enquiry context only after the visitor chooses to share it.
-## Vercel with a direct OpenAI key
-
-Set `OPENAI_API_KEY` (server-only, never `VITE_*`) in Vercel → Settings → Environment
-Variables, optionally `OPENAI_MODEL` (default `gpt-4.1-mini`), then redeploy. When
-`OPENAI_API_KEY` is present the chat calls OpenAI directly; otherwise it uses the
-Lovable AI Gateway. Saving chat enquiries and emailing them still needs Lovable Cloud
-server configuration, which Vercel does not have.
+AWS references: [SSR compute role](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-SSR-compute-role.html),
+[deployment specification](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-deployment-specification.html).
