@@ -34,7 +34,7 @@ export function pageHead({
           "@type": "Organization",
           name: "StellarOne Health Technologies Pvt. Ltd.",
           url: SITE_URL,
-          email: "Praveen.Jayaraman@stellaronehealth.com",
+          email: "praveen@stellaronehealth.com",
           description:
             "Operational partner for US healthcare organizations: revenue cycle management, agentic AI for healthcare workflows and the EasyMed digital health platform.",
         }),

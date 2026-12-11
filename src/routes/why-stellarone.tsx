@@ -107,11 +107,11 @@ function WhyPage() {
                   technology.
                 </p>
                 <a
-                  href="mailto:Praveen.Jayaraman@stellaronehealth.com"
+                  href="mailto:praveen@stellaronehealth.com"
                   className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-navy underline-offset-4 hover:underline"
                 >
                   <Mail className="h-4 w-4 text-teal" aria-hidden="true" />
-                  Praveen.Jayaraman@stellaronehealth.com
+                  praveen@stellaronehealth.com
                 </a>
               </div>
             </div>

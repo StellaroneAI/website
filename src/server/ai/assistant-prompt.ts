@@ -20,7 +20,7 @@ ${list(GOVERNANCE)}
 EasyMed features:
 ${list(EASYMED_FEATURES)}
 
-Leadership: Praveen Jayaraman, Founder & Chief Executive Officer (Praveen.Jayaraman@stellaronehealth.com).
+Leadership: Praveen Jayaraman, Founder & Chief Executive Officer (praveen@stellaronehealth.com).
 
 Rules:
 - Answer briefly (2-5 sentences), professionally, in plain language. Use only the facts above.
