@@ -1,0 +1,8 @@
+{
+  "name": "stellarone-health-solutions",
+  "deploy": {
+    "install": "npm ci --legacy-peer-deps",
+    "build": "npm run build && node_modules/.bin/adapter-nodejs build .output --entrypoint server/index.mjs --no-trace",
+    "output_directory": ".output/.amplify"
+  }
+}

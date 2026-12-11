@@ -1,6 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getServerConfig } from "./config.server";
+import { getAwsRegion, getServerConfig } from "./config.server";
+
+test("runtime region is used when the build-time value is empty", () => {
+  const previous = process.env["APP_AWS_REGION"];
+  Object.defineProperty(globalThis, "__APP_AWS_REGION__", { value: "", configurable: true });
+  try {
+    process.env["APP_AWS_REGION"] = "ap-southeast-2";
+    assert.equal(getAwsRegion(), "ap-southeast-2");
+  } finally {
+    Reflect.deleteProperty(globalThis, "__APP_AWS_REGION__");
+    if (previous === undefined) delete process.env["APP_AWS_REGION"];
+    else process.env["APP_AWS_REGION"] = previous;
+  }
+});
 
 test("local server config requires private database settings and does not expose their values in errors", async () => {
   const saved = { ...process.env };

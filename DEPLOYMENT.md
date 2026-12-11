@@ -1,13 +1,17 @@
-# AWS Amplify deployment
+# AWS Amplify Gen 3 deployment
 
-The app uses TanStack Start server-side rendering and API routes. Deploy it as
-an Amplify Hosting SSR app, not as a static SPA. `amplify.yml` builds the Nitro
-`aws_amplify` deployment bundle; do not add a catch-all SPA rewrite, which would
-intercept server functions and chat requests. Use Node.js 22 for the Amplify
-build image and the SSR runtime. Connect the repository and branch in Amplify,
-and set `APP_SECRET_ID` to the Secrets Manager secret ARN and `APP_AWS_REGION`
-to its AWS region in Amplify build environment variables. These are non-secret
-identifiers compiled into the server bundle; rebuild when either changes.
+The app uses TanStack Start server-side rendering and API routes. `amplify.jsonc`
+builds a Nitro Node server and packages it with the Gen 3 Node.js adapter into
+`.output/.amplify`. Gen 3 deploys that directory, including its compute manifest;
+do not configure `.output/public` or `.amplify-hosting` as the output directory.
+The bundled server handles pages, API routes and static assets. This config is
+for Amplify Gen 3, not the older Amplify Hosting deployment specification.
+
+Use Node.js 22.12 or newer for the build. Set `APP_SECRET_ID` to the Secrets
+Manager secret ARN and `APP_AWS_REGION` to its AWS region as Gen 3 environment
+variables for each environment. These are non-secret identifiers; the code
+uses values compiled at build time if present, otherwise runtime variables.
+Redeploy after changing them.
 
 ## Server configuration
 
@@ -30,12 +34,14 @@ Both SES addresses are required for email notifications. Secrets are retrieved
 at runtime and cached for five minutes. Never put secrets in `VITE_` variables,
 Amplify build variables, the repository, or frontend code.
 
-Configure an Amplify **SSR compute role** (not only the build service role).
-Attach it at the branch level, especially when using pull-request previews, and
-enable SSR app logs in Amplify's advanced deployment settings.
-Grant it `secretsmanager:GetSecretValue` on the specific secret and, if using a
-customer-managed KMS key, `kms:Decrypt` on that key. Grant `ses:SendEmail` for
-the verified sender identity in the configured region. Verify the SES sender;
+The Gen 3 environment role must allow `secretsmanager:GetSecretValue` on the
+specific secret and, if using a customer-managed KMS key, `kms:Decrypt` on that
+key. Grant `ses:SendEmail` for the verified sender identity in the configured
+region. Gen 3's default scoped permissions mode can block these calls even if
+the role allows them; when no integration covers them, switch the environment
+to full permissions mode and restrict the role to the minimum required actions
+and resources. Review this security change before applying it.
+Verify the SES sender;
 while SES is in sandbox mode, verify the recipient as well or request production
 access. Sending notifications is best-effort: a failure is logged and the saved
 enquiry remains in the database. Monitor SSR logs and SES delivery/bounces.
@@ -65,7 +71,8 @@ For local development, create an ignored `.env.local` with the same keys as the
 JSON above plus `APP_AWS_REGION`, provide AWS credentials for SES, then run
 `node --env-file=.env.local node_modules/vite/bin/vite.js`. Without
 `APP_SECRET_ID`, server configuration is read from the process environment.
-For local builds, run `npm ci --legacy-peer-deps` and `npm run build`.
+To reproduce the Gen 3 build locally, run `npm ci --legacy-peer-deps`, then
+`npm run build && node_modules/.bin/adapter-nodejs build .output --entrypoint server/index.mjs --no-trace`.
 
-AWS references: [SSR compute role](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-SSR-compute-role.html),
-[deployment specification](https://docs.aws.amazon.com/amplify/latest/userguide/ssr-deployment-specification.html).
+AWS references: [build settings](https://docs.aws.amazon.com/amplify/latest/userguide/build-settings.html),
+[environment permissions](https://docs.aws.amazon.com/amplify/latest/userguide/add-IAM-roles.html).

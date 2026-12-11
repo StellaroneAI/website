@@ -20,7 +20,8 @@ export async function getServerConfig(): Promise<ServerConfig> {
   if (cached && cached.expires > Date.now()) return cached.value;
 
   const secretId =
-    typeof __APP_SECRET_ID__ === "undefined" ? process.env["APP_SECRET_ID"] : __APP_SECRET_ID__;
+    (typeof __APP_SECRET_ID__ === "undefined" ? "" : __APP_SECRET_ID__) ||
+    process.env["APP_SECRET_ID"];
   let value: unknown;
   if (secretId) {
     const region = getAwsRegion();
@@ -50,9 +51,9 @@ export async function getServerConfig(): Promise<ServerConfig> {
 
 export function getAwsRegion(): string {
   const region =
-    (typeof __APP_AWS_REGION__ === "undefined"
-      ? process.env["APP_AWS_REGION"]
-      : __APP_AWS_REGION__) || process.env["AWS_REGION"];
+    (typeof __APP_AWS_REGION__ === "undefined" ? "" : __APP_AWS_REGION__) ||
+    process.env["APP_AWS_REGION"] ||
+    process.env["AWS_REGION"];
   if (!region) throw new Error("APP_AWS_REGION is required");
   return region;
 }
