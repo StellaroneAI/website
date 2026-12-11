@@ -228,11 +228,11 @@ function ContactPage() {
                 Praveen Jayaraman — Founder &amp; Chief Executive Officer
               </p>
               <a
-                href="mailto:Praveen.Jayaraman@stellaronehealth.com"
+                href="mailto:praveen@stellaronehealth.com"
                 className="mt-2 inline-flex items-center gap-2 break-all text-sm font-medium text-navy underline-offset-4 hover:underline"
               >
                 <Mail className="h-4 w-4 shrink-0 text-teal" aria-hidden="true" />
-                Praveen.Jayaraman@stellaronehealth.com
+                praveen@stellaronehealth.com
               </a>
             </Card>
             <Disclaimer>{FORM_PRIVACY_NOTICE}</Disclaimer>
