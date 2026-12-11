@@ -13,9 +13,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     tsconfigPaths(),
     tailwindcss(),
-    ...(command === "build"
-      ? [nitro({ preset: "aws_amplify", awsAmplify: { runtime: "nodejs22.x" } })]
-      : []),
+    ...(command === "build" ? [nitro({ preset: "node_server" })] : []),
     tanstackStart({ server: { entry: "server" } }),
     react(),
   ],
